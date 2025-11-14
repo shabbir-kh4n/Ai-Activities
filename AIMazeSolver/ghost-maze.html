@@ -1,0 +1,802 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Interactive Report: AI Maze Pathfinding</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+        .active-nav {
+            color: #3b82f6;
+            font-weight: 500;
+        }
+        .active-tab {
+            background-color: #3b82f6;
+            color: white;
+        }
+        .chart-container {
+            position: relative;
+            width: 100%;
+            max-width: 800px;
+            margin-left: auto;
+            margin-right: auto;
+            height: 300px;
+            max-height: 400px;
+        }
+        @media (min-width: 768px) {
+            .chart-container {
+                height: 400px;
+            }
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800">
+
+    <header class="bg-white/80 backdrop-blur-md sticky top-0 z-50 shadow-sm">
+        <nav class="container mx-auto px-6 py-4 flex justify-between items-center">
+            <h1 class="text-xl md:text-2xl font-bold text-slate-900">AI Pathfinding Report</h1>
+            <div class="hidden md:flex space-x-8 text-slate-600">
+                <a href="#overview" class="hover:text-blue-500 transition-colors nav-link">Overview</a>
+                <a href="#explorer" class="hover:text-blue-500 transition-colors nav-link">Algorithm Explorer</a>
+                <a href="#code" class="hover:text-blue-500 transition-colors nav-link">Code Breakdown</a>
+                <a href="#demo" class="hover:text-blue-500 transition-colors nav-link">Live Demo</a>
+            </div>
+            <div class="md:hidden">
+                <select id="mobile-nav" class="bg-white border border-slate-300 rounded-md p-2 text-slate-600">
+                    <option value="#overview">Overview</option>
+                    <option value="#explorer">Algorithm Explorer</option>
+                    <option value="#code">Code Breakdown</option>
+                    <option value="#demo">Live Demo</option>
+                </select>
+            </div>
+        </nav>
+    </header>
+
+    <main class="container mx-auto px-6 py-12">
+        <section id="overview" class="mb-24 scroll-mt-24">
+            <h2 class="text-3xl font-bold mb-4 text-slate-900">Project Overview</h2>
+            <div class="space-y-6 text-lg text-slate-700 leading-relaxed max-w-4xl">
+                <p>This report analyzes a suite of three Python scripts designed to generate and solve mazes using various artificial intelligence (AI) search algorithms. The core objective of this project is to demonstrate and compare the performance of different pathfinding strategies. The analysis focuses on the implementation details, the comparative effectiveness of each algorithm in finding a solution, and the practical application of these methods in a real-world scenario of image-based maze solving.</p>
+                <p>Pathfinding is a fundamental problem in computer science and AI, with applications ranging from video games and robotics to network routing. This project provides a clear and practical implementation of several classic search algorithms to solve this problem, using a 2D grid where `0`s are open paths and `1`s are walls. This interactive application serves as a tool for understanding how these algorithms work on both a conceptual and practical level.</p>
+            </div>
+        </section>
+
+        <section id="explorer" class="mb-24 scroll-mt-24">
+            <h2 class="text-3xl font-bold mb-8 text-slate-900 text-center">Algorithm Explorer</h2>
+            <p class="text-lg text-slate-700 max-w-3xl mx-auto text-center mb-12">
+                The project employs four distinct search algorithms, each with its own characteristics and trade-offs in performance and optimality. Click on each card below to learn more about how they navigate the maze.
+            </p>
+            <div class="grid md:grid-cols-2 lg:grid-cols-4 gap-8">
+                <!-- Algorithm Cards -->
+                <div class="algo-card bg-white p-6 rounded-xl shadow-lg cursor-pointer transition-all duration-300 hover:shadow-xl hover:scale-105" data-algo="bfs">
+                    <h3 class="text-2xl font-bold mb-3 text-blue-600">BFS</h3>
+                    <p class="font-medium text-slate-500 mb-4">Breadth-First Search</p>
+                    <ul class="space-y-2 text-slate-700">
+                        <li><span class="font-semibold">Type:</span> Uninformed</li>
+                        <li><span class="font-semibold">Guarantees Shortest Path:</span> Yes</li>
+                        <li><span class="font-semibold">Data Structure:</span> Queue</li>
+                    </ul>
+                    <div class="algo-details hidden mt-4 pt-4 border-t border-slate-200">
+                        <p>BFS is an uninformed search algorithm that explores a graph by traversing it level by level. Because it explores all neighboring nodes at the current depth before moving to the next, it is guaranteed to find the shortest path in an unweighted graph, such as our maze.</p>
+                    </div>
+                </div>
+                <div class="algo-card bg-white p-6 rounded-xl shadow-lg cursor-pointer transition-all duration-300 hover:shadow-xl hover:scale-105" data-algo="dfs">
+                    <h3 class="text-2xl font-bold mb-3 text-purple-600">DFS</h3>
+                    <p class="font-medium text-slate-500 mb-4">Depth-First Search</p>
+                    <ul class="space-y-2 text-slate-700">
+                        <li><span class="font-semibold">Type:</span> Uninformed</li>
+                        <li><span class="font-semibold">Guarantees Shortest Path:</span> No</li>
+                        <li><span class="font-semibold">Data Structure:</span> Stack</li>
+                    </ul>
+                    <div class="algo-details hidden mt-4 pt-4 border-t border-slate-200">
+                        <p>DFS is also an uninformed search algorithm, but it explores as deeply as possible along each branch before backtracking. While it can be very memory-efficient, it does not guarantee finding the shortest path and may get "stuck" in a very long, unproductive branch of the maze.</p>
+                    </div>
+                </div>
+                <div class="algo-card bg-white p-6 rounded-xl shadow-lg cursor-pointer transition-all duration-300 hover:shadow-xl hover:scale-105" data-algo="astar">
+                    <h3 class="text-2xl font-bold mb-3 text-green-600">A* Search</h3>
+                    <p class="font-medium text-slate-500 mb-4">A-Star Search</p>
+                    <ul class="space-y-2 text-slate-700">
+                        <li><span class="font-semibold">Type:</span> Informed (Heuristic)</li>
+                        <li><span class="font-semibold">Guarantees Shortest Path:</span> Yes</li>
+                        <li><span class="font-semibold">Data Structure:</span> Priority Queue</li>
+                    </ul>
+                    <div class="algo-details hidden mt-4 pt-4 border-t border-slate-200">
+                        <p>A* is an informed search algorithm that is both efficient and optimal. It uses a heuristic function (Manhattan distance in this case) to estimate the cost to the goal, guiding its search intelligently. It prioritizes nodes with the lowest combined cost of path-so-far and estimated-path-ahead.</p>
+                    </div>
+                </div>
+                <div class="algo-card bg-white p-6 rounded-xl shadow-lg cursor-pointer transition-all duration-300 hover:shadow-xl hover:scale-105" data-algo="greedy">
+                    <h3 class="text-2xl font-bold mb-3 text-yellow-600">Greedy</h3>
+                    <p class="font-medium text-slate-500 mb-4">Greedy Best-First</p>
+                    <ul class="space-y-2 text-slate-700">
+                        <li><span class="font-semibold">Type:</span> Informed (Heuristic)</li>
+                        <li><span class="font-semibold">Guarantees Shortest Path:</span> No</li>
+                        <li><span class="font-semibold">Data Structure:</span> Priority Queue</li>
+                    </ul>
+                    <div class="algo-details hidden mt-4 pt-4 border-t border-slate-200">
+                        <p>Similar to A*, this is an informed search algorithm that uses a heuristic. However, it only considers the heuristic value to make its decisions, ignoring the cost from the start. As a result, it is often very fast but does not guarantee finding the shortest or optimal path.</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section id="code" class="mb-24 scroll-mt-24">
+            <h2 class="text-3xl font-bold mb-8 text-slate-900 text-center">Code Breakdown</h2>
+            <p class="text-lg text-slate-700 max-w-3xl mx-auto text-center mb-12">
+                The project is composed of three Python scripts, each with a specific role. Explore the tabs below to understand how they work together to generate, solve, and visualize the mazes.
+            </p>
+            <div class="max-w-4xl mx-auto">
+                <div class="flex border-b border-slate-300 mb-6">
+                    <button class="code-tab py-2 px-6 font-medium text-slate-600 hover:bg-slate-100 transition-colors active-tab" data-target="ai_maze">ai_maze.py</button>
+                    <button class="code-tab py-2 px-6 font-medium text-slate-600 hover:bg-slate-100 transition-colors" data-target="ai_image_solver">Ai_Image_solver.py</button>
+                    <button class="code-tab py-2 px-6 font-medium text-slate-600 hover:bg-slate-100 transition-colors" data-target="generate_maze">generate_maze_image.py</button>
+                </div>
+                <div id="code-content" class="bg-white p-6 rounded-lg shadow-md">
+                    <div class="code-panel" id="ai_maze">
+                        <h3 class="text-xl font-bold mb-2">Algorithm Testbed</h3>
+                        <p class="text-slate-700">This script is a comprehensive testbed for the four algorithms. It includes a `generate_maze()` function, which creates a random maze, and `solve_maze()`, which runs each algorithm and measures its time and path length. This allows for a direct comparison of their performance. The output to the console clearly shows the maze, the found path, and the performance metrics for each method.</p>
+                    </div>
+                    <div class="code-panel hidden" id="ai_image_solver">
+                        <h3 class="text-xl font-bold mb-2">Image-Based Solver</h3>
+                        <p class="text-slate-700">This script demonstrates the practical application of pathfinding on a visual input. The `image_to_maze()` function uses `cv2` and `numpy` to convert a maze image (.png) into the same 2D grid format. It then exclusively uses the A* algorithm to find a solution. The script's output includes a new image (`output.png`) with the path drawn on the original maze, providing a clear visual representation of the solution.</p>
+                    </div>
+                    <div class="code-panel hidden" id="generate_maze">
+                        <h3 class="text-xl font-bold mb-2">Maze Image Generator</h3>
+                        <p class="text-slate-700">This is a straightforward utility script. It takes the maze generation logic and uses OpenCV (`cv2`) to create a visual maze file (`maze.png`). The script is essential for providing the input for `Ai_Image_solver.py`, bridging the gap between a conceptual maze and a real-world image.</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section id="demo" class="scroll-mt-24">
+            <h2 class="text-3xl font-bold mb-8 text-slate-900 text-center">Live Demo & Comparison</h2>
+            <p class="text-lg text-slate-700 max-w-3xl mx-auto text-center mb-12">
+                Experience the algorithms in action. Generate a maze, select an algorithm, and watch the character explore the maze in real-time. The final path will be highlighted upon completion.
+            </p>
+            <div class="bg-white p-4 md:p-8 rounded-xl shadow-2xl">
+                <div class="flex flex-col lg:flex-row gap-8">
+                    <div class="flex-grow flex justify-center items-center bg-slate-100 rounded-lg p-2">
+                        <canvas id="maze-canvas" class="rounded-md"></canvas>
+                    </div>
+                    <div class="lg:w-80 flex-shrink-0">
+                        <div class="space-y-4">
+                            <div>
+                                <h3 class="text-lg font-semibold mb-2">Controls</h3>
+                                <div class="grid grid-cols-3 gap-2 mb-2">
+                                    <div>
+                                        <label for="rows-input" class="block text-sm font-medium text-slate-700">Rows</label>
+                                        <input type="number" id="rows-input" value="20" min="5" max="50" class="w-full p-2 border border-slate-300 rounded-md">
+                                    </div>
+                                    <div>
+                                        <label for="cols-input" class="block text-sm font-medium text-slate-700">Columns</label>
+                                        <input type="number" id="cols-input" value="20" min="5" max="50" class="w-full p-2 border border-slate-300 rounded-md">
+                                    </div>
+                                    <div>
+                                        <label for="ghosts-input" class="block text-sm font-medium text-slate-700">Ghosts</label>
+                                        <input type="number" id="ghosts-input" value="3" min="0" max="10" class="w-full p-2 border border-slate-300 rounded-md">
+                                    </div>
+                                </div>
+                                <div class="mb-2">
+                                    <label for="speed-slider" class="block text-sm font-medium text-slate-700 flex justify-between">
+                                        <span>Speed</span>
+                                        <span id="speed-value">Fast</span>
+                                    </label>
+                                    <input type="range" id="speed-slider" min="10" max="200" value="160" class="w-full h-2 bg-slate-200 rounded-lg appearance-none cursor-pointer">
+                                </div>
+                                <div class="grid grid-cols-2 gap-2">
+                                    <button id="generate-maze-btn" class="w-full bg-blue-500 text-white font-semibold py-2 px-4 rounded-md hover:bg-blue-600 transition-colors">New Maze</button>
+                                    <button id="solve-maze-btn" class="w-full bg-green-500 text-white font-semibold py-2 px-4 rounded-md hover:bg-green-600 transition-colors">Solve</button>
+                                </div>
+                            </div>
+                            <div>
+                                <label for="algo-select" class="block text-lg font-semibold mb-2">Algorithm</label>
+                                <select id="algo-select" class="w-full p-2 border border-slate-300 rounded-md">
+                                    <option value="bfs">Breadth-First Search</option>
+                                    <option value="dfs">Depth-First Search</option>
+                                    <option value="astar">A* Search</option>
+                                    <option value="greedy">Greedy Best-First</option>
+                                </select>
+                            </div>
+                            <div>
+                                <h3 class="text-lg font-semibold mb-2">Results</h3>
+                                <div class="bg-slate-100 p-4 rounded-md space-y-2 text-sm">
+                                    <div class="flex justify-between"><span>Algorithm:</span> <strong id="res-algo">N/A</strong></div>
+                                    <div class="flex justify-between"><span>Time Taken:</span> <strong id="res-time">0 ms</strong></div>
+                                    <div class="flex justify-between"><span>Path Length:</span> <strong id="res-path">0</strong></div>
+                                    <div class="flex justify-between"><span>Nodes Visited:</span> <strong id="res-visited">0</strong></div>
+                                </div>
+                            </div>
+                            <div>
+                                <h3 class="text-lg font-semibold mb-2">Performance Comparison</h3>
+                                <button id="run-all-btn" class="w-full bg-purple-500 text-white font-semibold py-2 px-4 rounded-md hover:bg-purple-600 transition-colors">Run All & Compare</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="mt-12">
+                    <h3 class="text-2xl font-bold mb-4 text-slate-900 text-center">Comparison Chart</h3>
+                    <div class="chart-container">
+                        <canvas id="comparison-chart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+    
+    <footer class="text-center py-8 mt-16 border-t border-slate-200">
+        <p class="text-slate-500">Interactive Report generated from source material.</p>
+    </footer>
+
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+    // --- UI ELEMENT SETUP ---
+    const algoCards = document.querySelectorAll('.algo-card');
+    algoCards.forEach(card => {
+        card.addEventListener('click', () => card.querySelector('.algo-details').classList.toggle('hidden'));
+    });
+
+    const codeTabs = document.querySelectorAll('.code-tab');
+    const codePanels = document.querySelectorAll('.code-panel');
+    codeTabs.forEach(tab => {
+        tab.addEventListener('click', () => {
+            codeTabs.forEach(t => t.classList.remove('active-tab'));
+            tab.classList.add('active-tab');
+            const targetId = tab.getAttribute('data-target');
+            codePanels.forEach(panel => panel.classList.toggle('hidden', panel.id !== targetId));
+        });
+    });
+    
+    const navLinks = document.querySelectorAll('.nav-link');
+    const mobileNav = document.getElementById('mobile-nav');
+    mobileNav.addEventListener('change', (e) => { window.location.hash = e.target.value; });
+
+    const observer = new IntersectionObserver((entries) => {
+        entries.forEach(entry => {
+            if (entry.isIntersecting) {
+                navLinks.forEach(link => {
+                    link.classList.toggle('active-nav', link.getAttribute('href').substring(1) === entry.target.id);
+                });
+                if (mobileNav.value !== `#${entry.target.id}`) {
+                    mobileNav.value = `#${entry.target.id}`;
+                }
+            }
+        });
+    }, { rootMargin: '-50% 0px -50% 0px' });
+    document.querySelectorAll('section').forEach(section => observer.observe(section));
+
+    // --- CANVAS AND CONTROLS SETUP ---
+    const canvas = document.getElementById('maze-canvas');
+    const ctx = canvas.getContext('2d');
+    const generateBtn = document.getElementById('generate-maze-btn');
+    const solveBtn = document.getElementById('solve-maze-btn');
+    const algoSelect = document.getElementById('algo-select');
+    const runAllBtn = document.getElementById('run-all-btn');
+    const rowsInput = document.getElementById('rows-input');
+    const colsInput = document.getElementById('cols-input');
+    const speedSlider = document.getElementById('speed-slider');
+    const speedValueLabel = document.getElementById('speed-value');
+
+    const resAlgo = document.getElementById('res-algo');
+    const resTime = document.getElementById('res-time');
+    const resPath = document.getElementById('res-path');
+    const resVisited = document.getElementById('res-visited');
+    
+    // --- STATE VARIABLES ---
+    let maze = [];
+    let ghosts = [];
+    let character = { r: 0, c: 0, isVisible: false, status: 'exploring' }; // Character state
+    let cols, rows;
+    let cellSize;
+    let isSolving = false;
+    let animationFrameId;
+    let comparisonChart;
+    let frameCount = 0;
+    let animationDelay = 50;
+    const ghostMoveInterval = 10;
+
+    // --- CHART INITIALIZATION ---
+    function initChart() {
+        const chartCtx = document.getElementById('comparison-chart').getContext('2d');
+        comparisonChart = new Chart(chartCtx, {
+            type: 'bar',
+            data: {
+                labels: ['BFS', 'DFS', 'A*', 'Greedy'],
+                datasets: [
+                    { label: 'Path Length', data: [], backgroundColor: 'rgba(59, 130, 246, 0.7)' },
+                    { label: 'Nodes Visited', data: [], backgroundColor: 'rgba(168, 85, 247, 0.7)' },
+                    { label: 'Time (ms)', data: [], backgroundColor: 'rgba(234, 179, 8, 0.7)' }
+                ]
+            },
+            options: {
+                maintainAspectRatio: false,
+                scales: { y: { beginAtZero: true } },
+                plugins: { tooltip: { mode: 'index', intersect: false } },
+                responsive: true
+            }
+        });
+    }
+
+    // --- CORE LOGIC ---
+    function isMazeSolvable(grid, numRows, numCols) {
+        if (!grid || numRows <= 0 || numCols <= 0) return false;
+        const start = [0, 0];
+        const end = [numRows - 1, numCols - 1];
+        if (grid[start[0]]?.[start[1]] === 1 || grid[end[0]]?.[end[1]] === 1) return false;
+
+        const q = [start];
+        const visited = new Set([`${start[0]},${start[1]}`]);
+        const directions = [[-1, 0], [1, 0], [0, -1], [0, 1]];
+
+        while (q.length > 0) {
+            const [r, c] = q.shift();
+            if (r === end[0] && c === end[1]) return true;
+
+            for (const [dr, dc] of directions) {
+                const nr = r + dr;
+                const nc = c + dc;
+                const neighborStr = `${nr},${nc}`;
+                if (nr >= 0 && nr < numRows && nc >= 0 && nc < numCols && grid[nr]?.[nc] === 0 && !visited.has(neighborStr)) {
+                    visited.add(neighborStr);
+                    q.push([nr, nc]);
+                }
+            }
+        }
+        return false;
+    }
+
+    function generateMaze(density = 0.3) {
+        if (isSolving) {
+            clearTimeout(animationFrameId);
+            isSolving = false;
+        }
+        character.r = 0;
+        character.c = 0;
+        character.status = 'exploring';
+        character.isVisible = true;
+        solveBtn.disabled = false;
+        runAllBtn.disabled = false;
+        runAllBtn.textContent = 'Run All & Compare';
+
+        rows = parseInt(rowsInput.value) || 20;
+        cols = parseInt(colsInput.value) || 20;
+
+        let tempMaze = [];
+        let openSpots = [];
+        let attempts = 0;
+        let isValid = false;
+
+        while (!isValid) {
+            tempMaze = [];
+            openSpots = [];
+            for (let r = 0; r < rows; r++) {
+                tempMaze[r] = [];
+                for (let c = 0; c < cols; c++) {
+                    const isWall = Math.random() < density;
+                    tempMaze[r][c] = isWall ? 1 : 0;
+                }
+            }
+            if (rows > 0 && cols > 0) {
+                tempMaze[0][0] = 0;
+                if (tempMaze[rows - 1]) {
+                tempMaze[rows - 1][cols - 1] = 0;
+                }
+            }
+
+            for (let r = 0; r < rows; r++) {
+                for (let c = 0; c < cols; c++) {
+                    const isStartOrEnd = (r === 0 && c === 0) || (r === rows - 1 && c === cols - 1);
+                    if (tempMaze[r]?.[c] === 0 && !isStartOrEnd) {
+                        openSpots.push({ r, c });
+                    }
+                }
+            }
+            
+            const numGhosts = parseInt(document.getElementById('ghosts-input').value) || 3;
+            if (isMazeSolvable(tempMaze, rows, cols) && openSpots.length >= numGhosts) {
+                isValid = true;
+            }
+
+            attempts++;
+            if (attempts > 100) {
+                console.warn("Could not generate a valid random maze after 100 attempts. Creating an open maze as a fallback.");
+                tempMaze = Array(rows).fill(0).map(() => Array(cols).fill(0));
+                openSpots = [];
+                for (let r = 0; r < rows; r++) {
+                    for (let c = 0; c < cols; c++) {
+                        const isStartOrEnd = (r === 0 && c === 0) || (r === rows - 1 && c === cols - 1);
+                        if (!isStartOrEnd) openSpots.push({ r, c });
+                    }
+                }
+                break;
+            }
+        }
+        
+        maze = tempMaze;
+        spawnGhosts(openSpots);
+        resizeCanvas();
+    }
+
+
+    function spawnGhosts(availableSpots) {
+        ghosts = [];
+        const numGhosts = parseInt(document.getElementById('ghosts-input').value);
+        if (numGhosts <= 0) return;
+        
+        const spots = [...availableSpots];
+        for (let i = 0; i < numGhosts && spots.length > 0; i++) {
+            const spotIndex = Math.floor(Math.random() * spots.length);
+            const { r, c } = spots.splice(spotIndex, 1)[0];
+            ghosts.push({ r, c, blocked: false });
+        }
+    }
+    
+    function moveGhosts() {
+        for (const ghost of ghosts) {
+            const neighbors = getNeighbors([ghost.r, ghost.c], maze, []); 
+            if (neighbors.length > 0) {
+                const [nr, nc] = neighbors[Math.floor(Math.random() * neighbors.length)];
+                ghost.r = nr;
+                ghost.c = nc;
+            }
+        }
+    }
+
+    function resizeCanvas() {
+        const canvasSize = 500;
+        canvas.width = canvasSize;
+        canvas.height = canvasSize;
+        cellSize = canvas.width / Math.max(cols, rows); 
+        drawMaze();
+    }
+
+    function drawMaze(visited = new Set(), path = []) {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        ctx.lineWidth = 1;
+
+        for (let r = 0; r < rows; r++) {
+            for (let c = 0; c < cols; c++) {
+                if (maze[r]?.[c] === 1) ctx.fillStyle = '#334155'; // Wall
+                else if (r === 0 && c === 0) ctx.fillStyle = '#10b981'; // Start
+                else if (r === rows - 1 && c === cols - 1) ctx.fillStyle = '#ef4444'; // End
+                else if (visited.has(`${r},${c}`)) ctx.fillStyle = '#d0dce7ff'; // Visited
+                else ctx.fillStyle = '#f8fafc'; // Path
+                ctx.fillRect(c * cellSize, r * cellSize, cellSize, cellSize);
+                ctx.strokeStyle = '#cbd5e1';
+                ctx.strokeRect(c * cellSize, r * cellSize, cellSize, cellSize);
+            }
+        }
+        
+        if (path.length > 1) {
+            ctx.strokeStyle = '#3b82f6';
+            ctx.lineWidth = cellSize * 0.3;
+            ctx.lineCap = 'round';
+            ctx.lineJoin = 'round';
+            ctx.beginPath();
+            ctx.moveTo(path[0][1] * cellSize + cellSize / 2, path[0][0] * cellSize + cellSize / 2);
+            path.forEach(([r, c]) => ctx.lineTo(c * cellSize + cellSize / 2, r * cellSize + cellSize / 2));
+            ctx.stroke();
+        }
+
+        const emojiFont = `${cellSize * 0.8}px Arial`;
+        ctx.font = emojiFont;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+
+        for (const ghost of ghosts) {
+            const emoji = ghost.blocked ? '👺' : '👻';
+            ctx.fillText(emoji, ghost.c * cellSize + cellSize / 2, ghost.r * cellSize + cellSize / 2);
+        }
+
+        if (character.isVisible) {
+            let charEmoji = '😗'; // Default: exploring
+            if (character.status === 'success') {
+                charEmoji = '😎';
+            } else if (character.status === 'fail') {
+                charEmoji = '🥺';
+            }
+            ctx.fillText(charEmoji, character.c * cellSize + cellSize / 2, character.r * cellSize + cellSize / 2);
+
+            if (character.status === 'fail') {
+                const charX = character.c * cellSize + cellSize / 2;
+                const charY = character.r * cellSize + cellSize / 2;
+                
+                const bubbleWidth = Math.max(cellSize * 3, 80);
+                const bubbleHeight = Math.max(cellSize * 1.5, 40);
+                const borderRadius = 10;
+                
+                // --- Speech Bubble Position Logic ---
+                let bubbleX = charX - bubbleWidth / 2;
+                let bubbleY;
+                
+                let isBubbleAbove = character.r >= 2;
+
+                if (isBubbleAbove) {
+                    bubbleY = charY - bubbleHeight - cellSize * 0.6;
+                } else {
+                    bubbleY = charY + cellSize * 0.6;
+                }
+
+                // Adjust for horizontal edges
+                if (bubbleX < 0) {
+                    bubbleX = 5;
+                } else if (bubbleX + bubbleWidth > canvas.width) {
+                    bubbleX = canvas.width - bubbleWidth - 5;
+                }
+
+
+                // --- Draw Bubble ---
+                ctx.fillStyle = 'rgba(255, 255, 255, 0.8)';
+                ctx.strokeStyle = 'black';
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                ctx.moveTo(bubbleX + borderRadius, bubbleY);
+                ctx.lineTo(bubbleX + bubbleWidth - borderRadius, bubbleY);
+                ctx.quadraticCurveTo(bubbleX + bubbleWidth, bubbleY, bubbleX + bubbleWidth, bubbleY + borderRadius);
+                ctx.lineTo(bubbleX + bubbleWidth, bubbleY + bubbleHeight - borderRadius);
+                ctx.quadraticCurveTo(bubbleX + bubbleWidth, bubbleY + bubbleHeight, bubbleX + bubbleWidth - borderRadius, bubbleY + bubbleHeight);
+                ctx.lineTo(bubbleX + borderRadius, bubbleY + bubbleHeight);
+                ctx.quadraticCurveTo(bubbleX, bubbleY + bubbleHeight, bubbleX, bubbleY + bubbleHeight - borderRadius);
+                ctx.lineTo(bubbleX, bubbleY + borderRadius);
+                ctx.quadraticCurveTo(bubbleX, bubbleY, bubbleX + borderRadius, bubbleY);
+                ctx.closePath();
+                ctx.fill();
+                ctx.stroke();
+
+                // --- Draw Pointer ---
+                ctx.beginPath();
+                if (isBubbleAbove) {
+                    ctx.moveTo(charX, charY - cellSize * 0.5);
+                    ctx.lineTo(Math.max(bubbleX + 10, charX - 8), bubbleY + bubbleHeight);
+                    ctx.lineTo(Math.min(bubbleX + bubbleWidth - 10, charX + 8), bubbleY + bubbleHeight);
+                } else {
+                    ctx.moveTo(charX, charY + cellSize * 0.5);
+                    ctx.lineTo(Math.max(bubbleX + 10, charX - 8), bubbleY);
+                    ctx.lineTo(Math.min(bubbleX + bubbleWidth - 10, charX + 8), bubbleY);
+                }
+                ctx.closePath();
+                ctx.fill();
+                ctx.stroke();
+
+                // --- Draw Text ---
+                ctx.fillStyle = 'black';
+                ctx.font = `bold ${Math.max(cellSize * 0.5, 12)}px 'Comic Sans MS', cursive, sans-serif`;
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText('Help me!!', bubbleX + bubbleWidth / 2, bubbleY + bubbleHeight / 2);
+            }
+        }
+    }
+    
+    function getNeighbors(pos, mazeGrid, ghostsToAvoid = []) {
+        const [r, c] = pos;
+        const neighbors = [];
+        const directions = [[-1, 0], [1, 0], [0, -1], [0, 1]];
+        for (const [dr, dc] of directions) {
+            const nr = r + dr;
+            const nc = c + dc;
+
+            // Check if the neighbor is within bounds and is not a wall
+            if (nr >= 0 && nr < rows && nc >= 0 && nc < cols && mazeGrid[nr]?.[nc] === 0) {
+                
+                // Check if any ghost is at this neighbor's position
+                const blockingGhost = ghostsToAvoid.find(g => g.r === nr && g.c === nc);
+
+                if (blockingGhost) {
+                    // If a ghost is found, mark it as 'blocked' and do not add this neighbor to the list.
+                    // This happens when the algorithm "sees" the ghost and has to find another way.
+                    blockingGhost.blocked = true;
+                } else {
+                    // If no ghost, it's a valid path to explore
+                    neighbors.push([nr, nc]);
+                }
+            }
+        }
+        return neighbors;
+    }
+
+    function reconstructPath(cameFrom, end) {
+        let path = [];
+        let current = end;
+        while (current) {
+            path.unshift(current);
+            current = cameFrom[`${current[0]},${current[1]}`];
+        }
+        return path;
+    }
+    
+    const heuristic = (a, b) => Math.abs(a[0] - b[0]) + Math.abs(a[1] - b[1]);
+
+    function solve(algorithm, animate = false) {
+        return new Promise(resolve => {
+            if (!maze.length || rows <= 0 || cols <= 0) {
+                return resolve({ path: [], visited: new Set(), time: 0, algo: algorithm });
+            }
+            const start = [0, 0];
+            const end = [rows - 1, cols - 1];
+            const startTime = performance.now();
+            let path = null, cameFrom = {}, visited = new Set(), q = [], costSoFar = {};
+            const stringify = (pos) => `${pos[0]},${pos[1]}`;
+
+            switch(algorithm) {
+                case 'bfs': case 'dfs':
+                    q.push(start);
+                    visited.add(stringify(start));
+                    cameFrom[stringify(start)] = null;
+                    break;
+                case 'astar':
+                    q.push([heuristic(start, end), start]);
+                    costSoFar[stringify(start)] = 0;
+                    cameFrom[stringify(start)] = null;
+                    break;
+                case 'greedy':
+                    q.push([heuristic(start, end), start]);
+                    visited.add(stringify(start));
+                    cameFrom[stringify(start)] = null;
+                    break;
+            }
+
+            if (animate) frameCount = 0;
+
+            let solutionFound = false;
+            const step = () => {
+                if (animate && frameCount % ghostMoveInterval === 0) moveGhosts();
+                frameCount++;
+
+                if (q.length === 0 || solutionFound) {
+                    path = solutionFound ? reconstructPath(cameFrom, end) : [];
+                    isSolving = false;
+                    resolve({ path, visited, time: performance.now() - startTime, algo: algorithm });
+                    return; // End animation loop
+                }
+
+                let current;
+                if (algorithm === 'bfs') current = q.shift();
+                else if (algorithm === 'dfs') current = q.pop();
+                else {
+                    q.sort((a, b) => a[0] - b[0]);
+                    current = q.shift()[1];
+                }
+                
+                if (animate) {
+                    [character.r, character.c] = current;
+                }
+
+                if (stringify(current) === stringify(end)) {
+                    solutionFound = true;
+                } else {
+                    visited.add(stringify(current));
+                    const neighbors = getNeighbors(current, maze, animate ? ghosts : []);
+                    for (const neighbor of neighbors) {
+                        const neighborStr = stringify(neighbor);
+                        if (algorithm === 'astar') {
+                            const newCost = costSoFar[stringify(current)] + 1;
+                            if (!(neighborStr in costSoFar) || newCost < costSoFar[neighborStr]) {
+                                costSoFar[neighborStr] = newCost;
+                                const priority = newCost + heuristic(neighbor, end);
+                                q.push([priority, neighbor]);
+                                cameFrom[neighborStr] = current;
+                            }
+                        } else if (!visited.has(neighborStr)) {
+                            visited.add(neighborStr);
+                            cameFrom[neighborStr] = current;
+                            if (algorithm === 'greedy') q.push([heuristic(neighbor, end), neighbor]);
+                            else q.push(neighbor);
+                        }
+                    }
+                }
+                
+                if (animate) {
+                    drawMaze(visited);
+                    animationFrameId = setTimeout(step, animationDelay); // Use dynamic delay
+                }
+            };
+            
+            if (animate) {
+                animationFrameId = setTimeout(step, animationDelay);
+            } else {
+                while(q.length > 0 && !solutionFound) step();
+                step(); // Final step to resolve promise
+            }
+        });
+    }
+
+    async function handleSolve() {
+        if (isSolving) return;
+        isSolving = true;
+        solveBtn.disabled = true;
+        runAllBtn.disabled = true;
+        
+        ghosts.forEach(g => g.blocked = false);
+        character.isVisible = true;
+        character.status = 'exploring';
+
+        const result = await solve(algoSelect.value, true);
+        
+        if (result.path && result.path.length > 0) {
+            character.status = 'success';
+            const [endR, endC] = result.path[result.path.length - 1];
+            character.r = endR;
+            character.c = endC;
+            drawMaze(result.visited, result.path);
+        } else {
+            character.status = 'fail';
+            drawMaze(result.visited);
+        }
+        
+        resAlgo.textContent = result.algo.toUpperCase();
+        resTime.textContent = `${result.time.toFixed(2)} ms`;
+        resPath.textContent = result.path.length;
+        resVisited.textContent = result.visited.size;
+        
+        solveBtn.disabled = false;
+        runAllBtn.disabled = false;
+    }
+    
+    async function handleRunAll() {
+        if (isSolving) return;
+        isSolving = true;
+        solveBtn.disabled = true;
+        runAllBtn.disabled = true;
+        runAllBtn.textContent = 'Running...';
+        
+        const algorithms = ['bfs', 'dfs', 'astar', 'greedy'];
+        const results = await Promise.all(algorithms.map(algo => solve(algo, false)));
+        
+        algorithms.forEach((algo, index) => {
+            const result = results.find(r => r.algo === algo);
+            comparisonChart.data.datasets[0].data[index] = result.path.length || null;
+            comparisonChart.data.datasets[1].data[index] = result.visited.size;
+            comparisonChart.data.datasets[2].data[index] = result.time*10;
+        });
+        comparisonChart.update();
+
+        isSolving = false;
+        solveBtn.disabled = false;
+        runAllBtn.disabled = false;
+        runAllBtn.textContent = 'Run All & Compare';
+    }
+
+    // --- EVENT LISTENERS ---
+    const updateSpeed = () => {
+        const speed = parseInt(speedSlider.value);
+        animationDelay = 210 - speed;
+        if (speed < 50) speedValueLabel.textContent = 'Slow';
+        else if (speed < 120) speedValueLabel.textContent = 'Normal';
+        else if (speed < 180) speedValueLabel.textContent = 'Fast';
+        else speedValueLabel.textContent = 'Ludicrous';
+    };
+    
+    generateBtn.addEventListener('click', () => {
+        if(isSolving) return;
+        generateMaze();
+    });
+    solveBtn.addEventListener('click', handleSolve);
+    runAllBtn.addEventListener('click', handleRunAll);
+    speedSlider.addEventListener('input', updateSpeed);
+    document.getElementById('ghosts-input').addEventListener('change', () => {
+        let openSpots = [];
+        for (let r = 0; r < rows; r++) {
+            for (let c = 0; c < cols; c++) {
+                const isStartOrEnd = (r === 0 && c === 0) || (r === rows - 1 && c === cols - 1);
+                if (maze[r]?.[c] === 0 && !isStartOrEnd) {
+                    openSpots.push({ r, c });
+                }
+            }
+        }
+        spawnGhosts(openSpots);
+        drawMaze();
+    });
+    
+    // --- INITIALIZATION ---
+    initChart();
+    updateSpeed();
+    generateMaze();
+});
+</script>
+</body>
+</html>
+

@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI-Based Parking Assistant</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <header>
+        <div class="container">
+            <h1>🚗 AI-Based Parking Assistant</h1>
+            <p class="subtitle">Smart Pathfinding for Optimal Parking</p>
+        </div>
+    </header>
+
+    <main class="container">
+        <!-- Introduction Section -->
+        <section class="intro-section">
+            <h2>Problem Statement</h2>
+            <p>Finding a parking spot in crowded lots can be time-consuming and frustrating. Our AI-Based Parking Assistant simulates intelligent pathfinding to locate the closest available parking spot efficiently.</p>
+            
+            <div class="features-grid">
+                <div class="feature-card">
+                    <div class="icon">🎯</div>
+                    <h3>Optimal Path</h3>
+                    <p>Find the shortest route to available spots</p>
+                </div>
+                <div class="feature-card">
+                    <div class="icon">⚡</div>
+                    <h3>Real-time Search</h3>
+                    <p>BFS & A* algorithms for fast results</p>
+                </div>
+                <div class="feature-card">
+                    <div class="icon">🗺️</div>
+                    <h3>Visual Simulation</h3>
+                    <p>Interactive parking lot visualization</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- Side by Side Layout -->
+        <section class="side-by-side-container">
+            <!-- Left Side: Simulation Controls -->
+            <div class="left-panel">
+                <div class="control-section">
+                    <h2>Simulation Controls</h2>
+                    <div class="controls">
+                        <div class="control-group">
+                            <label for="algorithm">Algorithm:</label>
+                            <select id="algorithm">
+                                <option value="bfs">BFS (Breadth-First Search)</option>
+                                <option value="astar">A* (A-Star)</option>
+                            </select>
+                        </div>
+                        
+                        <div class="control-group">
+                            <label for="gridSize">Grid Size:</label>
+                            <select id="gridSize">
+                                <option value="small">Small (8x8)</option>
+                                <option value="medium" selected>Medium (12x12)</option>
+                                <option value="large">Large (16x16)</option>
+                            </select>
+                        </div>
+                        
+                        <div class="control-group">
+                            <label for="occupancy">Occupancy Rate:</label>
+                            <input type="range" id="occupancy" min="30" max="80" value="60">
+                            <span id="occupancyValue">60%</span>
+                        </div>
+                        
+                        <div class="button-group">
+                            <button id="generateBtn" class="btn btn-primary">Generate New Layout</button>
+                        </div>
+                    </div>
+                    
+                    <!-- Multiple Cars Section -->
+                    <div class="multi-car-controls">
+                        <h3>🚗 Multiple Cars Parking</h3>
+                        <div class="control-group">
+                            <label for="numCars">Number of Cars:</label>
+                            <input type="number" id="numCars" min="1" max="20" value="5">
+                            <button id="addCarsBtn" class="btn btn-primary">Add Cars to Queue</button>
+                        </div>
+                        <div class="button-group">
+                            <button id="parkNextBtn" class="btn btn-success">Park Next Car</button>
+                            <button id="parkAllBtn" class="btn btn-success">Park All Cars</button>
+                        </div>
+                        <div id="carQueue" class="car-queue"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Right Side: Parking Grid Visualization -->
+            <div class="right-panel">
+                <div class="visualization-section">
+                    <h2>Parking Lot Simulation</h2>
+                    <div class="grid-container">
+                        <canvas id="parkingGrid"></canvas>
+                    </div>
+                    
+                    <div class="legend">
+                        <div class="legend-item">
+                            <span class="legend-color" style="background: #4CAF50; border: 2px solid #2E7D32;"></span>
+                            <span>Your Car (Entry Point)</span>
+                        </div>
+                        <div class="legend-item">
+                            <span class="legend-color" style="background: #fff; border: 2px solid #27ae60;"></span>
+                            <span>Available Spot</span>
+                        </div>
+                        <div class="legend-item">
+                            <span class="legend-color" style="background: #ecf0f1; border: 2px solid #bdc3c7;"></span>
+                            <span>Occupied Spot</span>
+                        </div>
+                        <div class="legend-item">
+                            <span class="legend-color" style="background: #34495e;"></span>
+                            <span>Driving Lane</span>
+                        </div>
+                        <div class="legend-item">
+                            <span class="legend-color" style="background: #3498db;"></span>
+                            <span>Path to Spot</span>
+                        </div>
+                        <div class="legend-item">
+                            <span class="legend-color" style="background: #f39c12;"></span>
+                            <span>Target Spot ★</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Results Section -->
+        <section class="results-section">
+            <h2>Pathfinding Results</h2>
+            <div class="results-grid">
+                <div class="result-card">
+                    <h3>Algorithm Used</h3>
+                    <p id="algorithmUsed">-</p>
+                </div>
+                <div class="result-card">
+                    <h3>Path Length</h3>
+                    <p id="pathLength">-</p>
+                </div>
+                <div class="result-card">
+                    <h3>Nodes Explored</h3>
+                    <p id="nodesExplored">-</p>
+                </div>
+                <div class="result-card">
+                    <h3>Execution Time</h3>
+                    <p id="executionTime">-</p>
+                </div>
+            </div>
+            <div class="result-message" id="resultMessage"></div>
+        </section>
+
+        <!-- Algorithm Explanation -->
+        <section class="algorithm-section">
+            <h2>How It Works</h2>
+            
+            <div class="algorithm-explanation">
+                <div class="algo-card">
+                    <h3>🔍 Breadth-First Search (BFS)</h3>
+                    <p><strong>Strategy:</strong> Explores all neighbors at the current depth before moving to nodes at the next depth level.</p>
+                    <ul>
+                        <li>Guarantees shortest path in unweighted graphs</li>
+                        <li>Explores nodes level by level</li>
+                        <li>Simple and reliable for grid-based searches</li>
+                        <li>Time Complexity: O(V + E)</li>
+                    </ul>
+                </div>
+                
+                <div class="algo-card">
+                    <h3>⭐ A* Algorithm</h3>
+                    <p><strong>Strategy:</strong> Uses heuristics (Manhattan distance) to guide the search towards the goal more efficiently.</p>
+                    <ul>
+                        <li>Combines actual cost (g) and heuristic cost (h)</li>
+                        <li>More efficient than BFS for large grids</li>
+                        <li>Optimal and complete with admissible heuristic</li>
+                        <li>Time Complexity: O(b^d) where b is branching factor</li>
+                    </ul>
+                </div>
+            </div>
+        </section>
+
+        <!-- Technical Details -->
+        <section class="tech-section">
+            <h2>Technical Implementation</h2>
+            
+            <div class="tech-details">
+                <div class="tech-item">
+                    <h4>📥 Input</h4>
+                    <ul>
+                        <li>Parking lot grid layout (NxN matrix)</li>
+                        <li>Entry point coordinates</li>
+                        <li>Occupied/Free slot status</li>
+                        <li>Algorithm selection</li>
+                    </ul>
+                </div>
+                
+                <div class="tech-item">
+                    <h4>⚙️ Processing</h4>
+                    <ul>
+                        <li>Initialize queue/priority queue</li>
+                        <li>Mark visited nodes</li>
+                        <li>Calculate distances/heuristics</li>
+                        <li>Backtrack to find optimal path</li>
+                    </ul>
+                </div>
+                
+                <div class="tech-item">
+                    <h4>📤 Output</h4>
+                    <ul>
+                        <li>Shortest path visualization</li>
+                        <li>Path length and coordinates</li>
+                        <li>Performance metrics</li>
+                        <li>Explored nodes count</li>
+                    </ul>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <footer>
+        <div class="container">
+            <p>&copy; 2025 AI-Based Parking Assistant | Intelligent Pathfinding Solution</p>
+        </div>
+    </footer>
+
+    <script src="script.js"></script>
+</body>
+</html>

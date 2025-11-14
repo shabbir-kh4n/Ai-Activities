@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Symbolic Fault Diagnosis System</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>🔧 Symbolic Fault Diagnosis System</h1>
+            <p class="subtitle">Logic-based inference for fault detection using forward & backward chaining</p>
+        </header>
+
+        <div class="main-content">
+            <!-- Left Section: Input -->
+            <div class="input-column">
+                <!-- Symptom Selection Panel -->
+                <section class="panel" id="symptoms-section">
+                    <h2>🩺 Observed Symptoms</h2>
+                    <p class="description">Select the symptoms observed in the system:</p>
+                    <div id="symptoms-container" class="checkbox-grid">
+                        <!-- Dynamically populated -->
+                    </div>
+                    <button id="clear-symptoms" class="btn btn-secondary">Clear All</button>
+                </section>
+
+                <!-- Inference Method Selection -->
+                <section class="panel" id="inference-method-section">
+                    <h2>🧠 Inference Method</h2>
+                    <div class="radio-group">
+                        <label class="radio-label">
+                            <input type="radio" name="inference-method" value="forward" checked>
+                            <span>Forward Chaining (Data-Driven)</span>
+                        </label>
+                        <label class="radio-label">
+                            <input type="radio" name="inference-method" value="backward">
+                            <span>Backward Chaining (Goal-Driven)</span>
+                        </label>
+                        <label class="radio-label">
+                            <input type="radio" name="inference-method" value="both">
+                            <span>Both Methods (Compare)</span>
+                        </label>
+                    </div>
+                    <button id="diagnose-btn" class="btn btn-primary">🔍 Diagnose Faults</button>
+                </section>
+            </div>
+
+            <!-- Right Section: Output -->
+            <div class="output-column">
+                <!-- Diagnosis Results -->
+                <section class="panel results-panel" id="results-section" style="display: none;">
+                    <h2>📊 Diagnosis Results</h2>
+                    <div id="results-container">
+                        <div class="empty-state">
+                            <div class="empty-state-icon">🚗</div>
+                            <h3>Ready to Diagnose</h3>
+                            <p>Select symptoms from the left panel and click "Run Diagnosis" to identify potential faults.</p>
+                            <ul>
+                                <li>Choose one or more symptoms</li>
+                                <li>Select your inference method</li>
+                                <li>Click the diagnosis button</li>
+                            </ul>
+                        </div>
+                    </div>
+                </section>
+            </div>
+
+            <!-- Bottom Section: Knowledge Base -->
+            <section class="panel" id="knowledge-section">
+                <h2>📚 Knowledge Base</h2>
+                <div class="tabs">
+                    <button class="tab-btn active" data-tab="rules">System Rules</button>
+                    <button class="tab-btn" data-tab="facts">Available Facts</button>
+                    <button class="tab-btn" data-tab="inference">Inference Trace</button>
+                </div>
+                <div class="tab-content">
+                    <div id="rules-tab" class="tab-pane active">
+                        <div id="rules-display"></div>
+                    </div>
+                    <div id="facts-tab" class="tab-pane">
+                        <div id="facts-display"></div>
+                    </div>
+                    <div id="inference-tab" class="tab-pane">
+                        <div id="inference-trace"></div>
+                    </div>
+                </div>
+            </section>
+        </div>
+
+        <footer>
+            <p>Built with logic inference algorithms • Forward & Backward Chaining</p>
+        </footer>
+    </div>
+
+    <script src="inference-engine.js"></script>
+    <script src="fault-models.js"></script>
+    <script src="app.js"></script>
+</body>
+</html>

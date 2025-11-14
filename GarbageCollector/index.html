@@ -1,0 +1,707 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Smart Waste Collection Routing - Live Demo & Report</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- LeafletJS CSS -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin=""/>
+    <!-- Leaflet Routing Machine CSS -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet-routing-machine@3.2.12/dist/leaflet-routing-machine.css" />
+
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+        #map {
+            height: 100%;
+            width: 100%;
+            z-index: 10;
+        }
+        #map.remove-cursor .leaflet-interactive {
+            cursor: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" fill="white" stroke="black" stroke-width="1.5" viewBox="0 0 24 24"><path d="M8.5 2.5 2.5 8.5 12 18l9.5-9.5-6-6-6-6Z"/><path d="m12 18 6-6"/><path d="m2.5 8.5 6 6"/></svg>') 4 4, pointer;
+        }
+        .btn-active {
+            background-color: #1d4ed8;
+            color: white;
+            box-shadow: 0 0 0 2px #60a5fa;
+        }
+        .leaflet-container {
+             background: #f0f4f8;
+        }
+        .bin-label {
+            background: rgba(0,0,0,0.75);
+            color: #fff;
+            border-radius: 9999px;
+            padding: 2px 6px;
+            font-size: 12px;
+            font-weight: 600;
+            border: 1px solid rgba(255,255,255,0.2);
+        }
+        /* Custom scrollbar */
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: #f1f5f9; }
+        ::-webkit-scrollbar-thumb { background: #94a3b8; border-radius: 10px; }
+        ::-webkit-scrollbar-thumb:hover { background: #64748b; }
+        
+        .tab-btn.active {
+            border-bottom-color: #3b82f6;
+            color: #3b82f6;
+            font-weight: 600;
+        }
+
+        .report-content h2 {
+            font-size: 1.25rem;
+            font-weight: 600;
+            margin-top: 1.5rem;
+            margin-bottom: 0.5rem;
+            border-bottom: 1px solid #e5e7eb;
+            padding-bottom: 0.25rem;
+        }
+        .report-content p, .report-content li {
+            font-size: 0.9rem;
+            color: #4b5563;
+            line-height: 1.6;
+        }
+         .report-content ul, .report-content ol {
+            list-style-type: disc;
+            padding-left: 1.5rem;
+            margin-top: 0.5rem;
+        }
+        .report-content code {
+             background-color: #eef2ff;
+             color: #4338ca;
+             padding: 0.1rem 0.3rem;
+             border-radius: 4px;
+             font-family: monospace;
+        }
+        /* Hide the default routing instructions panel */
+        .leaflet-routing-container {
+            display: none;
+        }
+    </style>
+</head>
+<body class="bg-slate-100 text-slate-800 flex flex-col lg:flex-row h-screen overflow-hidden">
+
+    <!-- Controls & Report Panel -->
+    <div id="controls-panel-container" class="w-full lg:w-96 bg-white shadow-lg p-6 flex-shrink-0 flex flex-col z-20">
+        <div class="flex items-center space-x-3 mb-4">
+            <svg class="w-8 h-8 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"></path></svg>
+            <h1 class="text-2xl font-bold text-slate-900">Waste Route Planner</h1>
+        </div>
+
+        <!-- Tabs -->
+        <div class="border-b border-gray-200 mb-4">
+            <nav class="-mb-px flex space-x-6" aria-label="Tabs">
+                <button id="tab-demo-btn" class="tab-btn active whitespace-nowrap py-3 px-1 border-b-2 font-medium text-sm">Live Demo</button>
+                <button id="tab-report-btn" class="tab-btn whitespace-nowrap py-3 px-1 border-b-2 font-medium text-sm text-gray-500 hover:text-gray-700">Project Report</button>
+            </nav>
+        </div>
+
+        <div class="flex-grow overflow-y-auto">
+            <!-- Demo Controls Panel -->
+            <div id="demo-panel">
+                <div class="mb-6 p-4 bg-slate-50 rounded-lg border border-slate-200">
+                    <h2 class="font-semibold mb-2 text-slate-700">Instructions</h2>
+                    <p id="instruction-text" class="text-sm text-slate-600">1. Place depots and bins. 2. Use 'Remove' to delete items. 3. Find a route for a single depot.</p>
+                </div>
+
+                <div class="mb-6">
+                    <h3 class="font-semibold mb-3 text-slate-700">1. Select a Tool</h3>
+                    <div id="tool-selector" class="grid grid-cols-4 gap-2">
+                        <button data-tool="start" title="Place Depot" class="tool-btn p-3 text-sm font-medium rounded-lg shadow-sm border border-slate-300 bg-white hover:bg-slate-50 transition-all flex items-center justify-center space-x-2 btn-active">
+                            <svg class="w-5 h-5 text-blue-500" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M5.05 4.05a7 7 0 119.9 9.9L10 18.9l-4.95-4.95a7 7 0 010-9.9zM10 11a2 2 0 100-4 2 2 0 000 4z" clip-rule="evenodd" /></svg>
+                        </button>
+                        <button data-tool="bin" title="Place Bin" class="tool-btn p-3 text-sm font-medium rounded-lg shadow-sm border border-slate-300 bg-white hover:bg-slate-50 transition-all flex items-center justify-center space-x-2">
+                            <svg class="w-5 h-5 text-orange-500" fill="currentColor" viewBox="0 0 20 20"><path d="M8 3a1 1 0 011-1h2a1 1 0 110 2H9a1 1 0 01-1-1zM6 3a2 2 0 012-2h4a2 2 0 012 2v2a2 2 0 01-2 2h-1v6a2 2 0 01-2 2H9a2 2 0 01-2-2V7H6a2 2 0 01-2-2V3z" /></svg>
+                        </button>
+                        <button data-tool="traffic" title="Draw Traffic Zone" class="tool-btn p-3 text-sm font-medium rounded-lg shadow-sm border border-slate-300 bg-white hover:bg-slate-50 transition-all flex items-center justify-center space-x-2">
+                            <svg class="w-5 h-5 text-yellow-500" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm1-12a1 1 0 10-2 0v4a1 1 0 00.293.707l2.828 2.829a1 1 0 101.414-1.414L11 10.586V6z" clip-rule="evenodd" /></svg>
+                        </button>
+                         <button data-tool="remove" title="Remove Item" class="tool-btn p-3 text-sm font-medium rounded-lg shadow-sm border border-slate-300 bg-white hover:bg-slate-50 transition-all flex items-center justify-center space-x-2">
+                            <svg class="w-5 h-5 text-red-500" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M9 2a1 1 0 00-.894.553L7.382 4H4a1 1 0 000 2v10a2 2 0 002 2h8a2 2 0 002-2V6a1 1 0 100-2h-3.382l-.724-1.447A1 1 0 0011 2H9zM7 8a1 1 0 012 0v6a1 1 0 11-2 0V8zm4 0a1 1 0 012 0v6a1 1 0 11-2 0V8z" clip-rule="evenodd" /></svg>
+                        </button>
+                    </div>
+                </div>
+
+                <div>
+                    <h3 class="font-semibold mb-3 text-slate-700">2. Actions</h3>
+                     <div class="mb-4 p-3 border rounded-lg bg-slate-50">
+                        <label class="text-sm font-medium text-slate-600">Algorithm:</label>
+                        <div class="flex items-center space-x-4 mt-2">
+                            <div class="flex items-center">
+                                <input id="algo-a-star" name="algorithm" type="radio" value="a-star" class="h-4 w-4 text-blue-600 border-gray-300 focus:ring-blue-500" checked>
+                                <label for="algo-a-star" class="ml-2 block text-sm text-gray-900">A* (Recommended)</label>
+                            </div>
+                            <div class="flex items-center">
+                                <input id="algo-ucs" name="algorithm" type="radio" value="ucs" class="h-4 w-4 text-blue-600 border-gray-300 focus:ring-blue-500">
+                                <label for="algo-ucs" class="ml-2 block text-sm text-gray-900">UCS</label>
+                            </div>
+                        </div>
+                         <button id="find-route-btn" class="mt-3 w-full bg-blue-600 text-white font-bold py-2 px-4 rounded-lg hover:bg-blue-700 transition-all shadow-sm">Find Route</button>
+                    </div>
+                    <div class="space-y-3">
+                        <button id="run-compare-btn" class="w-full bg-indigo-600 text-white font-bold py-3 px-4 rounded-lg hover:bg-indigo-700 transition-all shadow-md">Run & Compare A* vs UCS</button>
+                        <button id="reset-btn" class="w-full bg-slate-600 text-white font-bold py-3 px-4 rounded-lg hover:bg-slate-700 transition-all shadow-md">Reset Map</button>
+                    </div>
+                </div>
+
+                <div id="results-panel" class="mt-6 p-4 bg-slate-50 rounded-lg border border-slate-200 hidden">
+                    <h2 class="font-semibold mb-2 text-slate-800">Results</h2>
+                     <!-- Single Result View -->
+                    <div id="single-result-view" class="text-sm space-y-2">
+                        <p><strong>Algorithm:</strong> <span id="result-algorithm"></span></p>
+                        <p><strong>Total Distance:</strong> <span id="total-distance"></span></p>
+                        <p><strong>Base Time:</strong> <span id="base-time"></span></p>
+                        <p><strong>Traffic Penalty:</strong> <span id="traffic-penalty"></span></p>
+                        <p class="font-bold"><strong>Adjusted Time:</strong> <span id="adjusted-time"></span></p>
+                        <p><strong>Calculation Time:</strong> <span id="time-taken"></span></p>
+                    </div>
+                     <!-- Comparison Result View -->
+                    <div id="comparison-result-view" class="hidden">
+                        <table class="w-full text-sm text-left text-slate-500">
+                            <thead class="text-xs text-slate-700 uppercase bg-slate-200">
+                                <tr>
+                                    <th scope="col" class="px-4 py-2">Algorithm</th>
+                                    <th scope="col" class="px-4 py-2">Total Distance</th>
+                                    <th scope="col" class="px-4 py-2">Adjusted Time</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr class="bg-white border-b">
+                                    <th scope="row" class="px-4 py-2 font-medium text-slate-900">A* (Heuristic)</th>
+                                    <td id="compare-dist-astar" class="px-4 py-2"></td>
+                                    <td id="compare-time-astar" class="px-4 py-2"></td>
+                                </tr>
+                                <tr class="bg-white">
+                                    <th scope="row" class="px-4 py-2 font-medium text-slate-900">UCS (Exhaustive)</th>
+                                    <td id="compare-dist-ucs" class="px-4 py-2"></td>
+                                    <td id="compare-time-ucs" class="px-4 py-2"></td>
+                                </tr>
+                            </tbody>
+                        </table>
+                        <p class="text-xs text-slate-500 mt-3">
+                            <strong>Note:</strong> The OSRM routing engine finds the same shortest path for both methods. The comparison illustrates the conceptual choice between a heuristic-based (A*) and exhaustive (UCS) search. Traffic penalties are included in the Adjusted Time.
+                        </p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Report Panel -->
+            <div id="report-panel" class="hidden report-content">
+                <h2>1. Problem Statement</h2>
+                <p>The core challenge is to determine an efficient route for a garbage truck to start from a depot, collect waste from multiple bins, and return to the depot, minimizing travel distance and time. This is a classic optimization problem related to the "Traveling Salesperson Problem" (TSP).</p>
+                
+                <h2>2. Solution Overview</h2>
+                <p>This application provides a live demonstration of a practical solution. It uses a real-world map interface powered by Leaflet.js and a powerful routing engine. Users can place multiple depots with randomly generated collection points (bins) within a specified radius. They can then calculate an optimized round-trip route for a single depot's collection area at a time.</p>
+
+                <h2>3. Key Features</h2>
+                <ul>
+                    <li><b>Multi-Depot Planning:</b> Place multiple depots on the map, each with its own collection area.</li>
+                    <li><b>Random Bin Generation:</b> Automatically scatter a chosen number of bins within a specified radius of a new depot.</li>
+                    <li><b>Complete Loop Routing:</b> The calculated route always returns to the starting depot, completing the collection cycle.</li>
+                    <li><b>On-Road Routing:</b> Calculates routes that follow actual roads, not just straight lines.</li>
+                    <li><b>Traffic Simulation:</b> Draw "Traffic Zones" on the map. Routes passing through these zones incur a time penalty.</li>
+                    <li><b>Remove Tool:</b> Click and delete individual depots, bins, or traffic zones.</li>
+                </ul>
+
+                <h2>4. Technology Stack</h2>
+                <ul>
+                    <li><b>Frontend:</b> HTML5, Tailwind CSS</li>
+                    <li><b>Mapping:</b> Leaflet.js & OpenStreetMap</li>
+                    <li><b>Routing:</b> Leaflet Routing Machine & OSRM (Open Source Routing Machine)</li>
+                </ul>
+
+                 <h2>5. Algorithm Explained</h2>
+                <p>Solving the multi-stop routing problem involves two main steps:</p>
+                <ol class="list-decimal list-inside mt-2 text-sm text-slate-600">
+                    <li><b>Stop Ordering (Heuristic):</b> First, we must decide the order in which to visit the bins. This demo uses the <b>Nearest Neighbor</b> algorithm, a fast heuristic that repeatedly picks the closest unvisited bin as the next destination. The route is completed by returning to the depot from the last bin.</li>
+                    <li><b>Pathfinding & Time Calculation:</b> Once the order is set, the OSRM engine finds the best on-road path. The application then checks if this path intersects with any user-defined <b>Traffic Zones</b>. For each intersection, a 5-minute penalty is added to the total travel time, providing a more realistic estimate.</li>
+                </ol>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main Content - Map -->
+    <main id="map-container" class="flex-grow flex items-center justify-center p-0 bg-slate-200/50">
+        <div id="map"></div>
+    </main>
+
+    <!-- Depot Generation Modal -->
+    <div id="depot-modal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center hidden z-50">
+        <div class="bg-white rounded-lg shadow-xl p-8 max-w-md w-full">
+            <h2 class="text-xl font-bold text-slate-800 mb-4">Depot Configuration</h2>
+            <div class="space-y-4">
+                <div>
+                    <label for="radius-slider" class="block text-sm font-medium text-slate-700">Collection Radius: <span id="radius-value" class="font-bold text-blue-600">5</span> km</label>
+                    <input id="radius-slider" type="range" min="1" max="10" value="5" class="w-full h-2 bg-slate-200 rounded-lg appearance-none cursor-pointer">
+                </div>
+                <div>
+                    <label for="bin-count" class="block text-sm font-medium text-slate-700">Number of Bins to Generate</label>
+                    <input type="number" id="bin-count" value="10" class="mt-1 block w-full px-3 py-2 bg-white border border-slate-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm">
+                </div>
+            </div>
+            <div class="mt-6 flex justify-end space-x-3">
+                <button id="generate-bins-btn" class="bg-blue-600 text-white font-bold py-2 px-4 rounded-lg hover:bg-blue-700 transition-all">Generate Bins</button>
+                <button id="place-depot-only-btn" class="bg-slate-200 text-slate-700 font-bold py-2 px-4 rounded-lg hover:bg-slate-300 transition-all">Just Place Depot</button>
+                <button id="cancel-depot-btn" class="bg-white text-slate-700 font-bold py-2 px-4 rounded-lg hover:bg-slate-50 border">Cancel</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal for Messages -->
+    <div id="message-modal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center hidden z-50">
+        <div class="bg-white rounded-lg shadow-xl p-8 max-w-sm w-full text-center">
+            <div id="modal-icon" class="mx-auto mb-4"></div>
+            <p id="modal-message" class="text-lg font-medium text-slate-700 mb-6"></p>
+            <button id="close-modal-btn" class="bg-blue-600 text-white font-bold py-2 px-6 rounded-lg hover:bg-blue-700 transition-all">OK</button>
+        </div>
+    </div>
+    
+    <!-- SCRIPTS MOVED TO THE END OF BODY FOR RELIABLE LOADING -->
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+    <script src="https://unpkg.com/leaflet-routing-machine@3.2.12/dist/leaflet-routing-machine.js"></script>
+    <script src="https://unpkg.com/leaflet-polylinedecorator@1.6.0/dist/leaflet.polylineDecorator.js"></script>
+    
+    <script>
+        // --- DOM Elements ---
+        const toolSelector = document.getElementById('tool-selector');
+        const findRouteBtn = document.getElementById('find-route-btn');
+        const runCompareBtn = document.getElementById('run-compare-btn');
+        const resetBtn = document.getElementById('reset-btn');
+        const resultsPanel = document.getElementById('results-panel');
+        const singleResultView = document.getElementById('single-result-view');
+        const comparisonResultView = document.getElementById('comparison-result-view');
+        const resultAlgorithm = document.getElementById('result-algorithm');
+        const totalDistance = document.getElementById('total-distance');
+        const timeTaken = document.getElementById('time-taken');
+        const baseTime = document.getElementById('base-time');
+        const trafficPenalty = document.getElementById('traffic-penalty');
+        const adjustedTime = document.getElementById('adjusted-time');
+        const compareDistAstar = document.getElementById('compare-dist-astar');
+        const compareTimeAstar = document.getElementById('compare-time-astar');
+        const compareDistUcs = document.getElementById('compare-dist-ucs');
+        const compareTimeUcs = document.getElementById('compare-time-ucs');
+        const modal = document.getElementById('message-modal');
+        const modalMessage = document.getElementById('modal-message');
+        const modalIcon = document.getElementById('modal-icon');
+        const closeModalBtn = document.getElementById('close-modal-btn');
+        const tabDemoBtn = document.getElementById('tab-demo-btn');
+        const tabReportBtn = document.getElementById('tab-report-btn');
+        const demoPanel = document.getElementById('demo-panel');
+        const reportPanel = document.getElementById('report-panel');
+        const mapContainer = document.getElementById('map-container');
+        const controlsPanelContainer = document.getElementById('controls-panel-container');
+        const instructionText = document.getElementById('instruction-text');
+        const originalInstructionText = instructionText.textContent;
+        // Depot Modal Elements
+        const depotModal = document.getElementById('depot-modal');
+        const radiusSlider = document.getElementById('radius-slider');
+        const radiusValue = document.getElementById('radius-value');
+        const binCountInput = document.getElementById('bin-count');
+        const generateBinsBtn = document.getElementById('generate-bins-btn');
+        const placeDepotOnlyBtn = document.getElementById('place-depot-only-btn');
+        const cancelDepotBtn = document.getElementById('cancel-depot-btn');
+
+        // --- State ---
+        let activeTool = 'start';
+        let depotMarkers = [];
+        let binMarkers = [];
+        let trafficZones = [];
+        let radiusCircles = [];
+        let isDrawingTraffic = false;
+        let trafficStartPoint = null;
+        let tempTrafficRect = null;
+        let routingControl = null;
+        let routeArrowDecorator = null;
+        let tempDepotLatLng = null;
+
+        // --- Map Initialization ---
+        const map = L.map('map').setView([12.9716, 77.5946], 13);
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            maxZoom: 19,
+            attribution: '© OpenStreetMap contributors'
+        }).addTo(map);
+
+        // --- Icons ---
+        const createIcon = (emoji) => {
+            return L.divIcon({
+                html: `<div style="font-size: 2rem; text-shadow: 0 0 3px #000;">${emoji}</div>`,
+                className: 'custom-div-icon',
+                iconSize: [30, 42],
+                iconAnchor: [15, 42]
+            });
+        };
+        const depotIcon = createIcon('🏢');
+        const binIcon = createIcon('🗑️');
+        
+        // --- Event Handlers ---
+        tabDemoBtn.addEventListener('click', () => switchTab('demo'));
+        tabReportBtn.addEventListener('click', () => switchTab('report'));
+        radiusSlider.addEventListener('input', (e) => {
+            radiusValue.textContent = e.target.value;
+        });
+
+        function switchTab(tab) {
+            if (tab === 'demo') {
+                demoPanel.style.display = 'block';
+                reportPanel.style.display = 'none';
+                mapContainer.style.display = 'flex';
+                controlsPanelContainer.classList.add('lg:w-96');
+                tabDemoBtn.classList.add('active');
+                tabReportBtn.classList.remove('active');
+                setTimeout(() => map.invalidateSize(), 10);
+            } else {
+                demoPanel.style.display = 'none';
+                reportPanel.style.display = 'block';
+                mapContainer.style.display = 'none';
+                controlsPanelContainer.classList.remove('lg:w-96');
+                tabDemoBtn.classList.remove('active');
+                tabReportBtn.classList.add('active');
+            }
+        }
+        
+        function handleToolSelection(e) {
+            const button = e.target.closest('.tool-btn');
+            if (!button) return;
+
+            if (isDrawingTraffic) {
+                isDrawingTraffic = false;
+                if(tempTrafficRect) map.removeLayer(tempTrafficRect);
+                tempTrafficRect = null;
+                instructionText.textContent = originalInstructionText;
+            }
+
+            document.querySelectorAll('.tool-btn').forEach(btn => btn.classList.remove('btn-active'));
+            button.classList.add('btn-active');
+            activeTool = button.dataset.tool;
+
+            let cursorStyle = '';
+            map.getContainer().classList.remove('remove-cursor');
+
+            if (activeTool === 'traffic') cursorStyle = 'crosshair';
+            if (activeTool === 'remove') {
+                cursorStyle = `url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" fill="white" stroke="black" stroke-width="1.5" viewBox="0 0 24 24"><path d="M8.5 2.5 2.5 8.5 12 18l9.5-9.5-6-6-6-6Z"/><path d="m12 18 6-6"/><path d="m2.5 8.5 6 6"/></svg>') 4 4, pointer`;
+                map.getContainer().classList.add('remove-cursor');
+            }
+            map.getContainer().style.cursor = cursorStyle;
+        }
+
+        function onMapClick(e) {
+            if (activeTool === 'start') {
+                tempDepotLatLng = e.latlng;
+                depotModal.classList.remove('hidden');
+            } else if (activeTool === 'bin') {
+                createBinMarker(e.latlng);
+            } else if (activeTool === 'traffic') {
+                if (!isDrawingTraffic) {
+                    trafficStartPoint = e.latlng;
+                    isDrawingTraffic = true;
+                    tempTrafficRect = L.rectangle([trafficStartPoint, trafficStartPoint], { color: "#facc15", weight: 1, fillOpacity: 0.2 }).addTo(map);
+                    instructionText.textContent = "Click a second point to finish the traffic zone.";
+                } else {
+                    const bounds = L.latLngBounds(trafficStartPoint, e.latlng);
+                    const trafficRect = L.rectangle(bounds, { color: "#f59e0b", weight: 1, fillColor: '#facc15', fillOpacity: 0.5 });
+                    
+                    trafficRect.on('click', () => {
+                         if(activeTool === 'remove') {
+                            map.removeLayer(trafficRect);
+                            trafficZones = trafficZones.filter(z => z !== trafficRect);
+                        }
+                    });
+
+                    trafficZones.push(trafficRect.addTo(map));
+                    isDrawingTraffic = false;
+                    if(tempTrafficRect) map.removeLayer(tempTrafficRect);
+                    tempTrafficRect = null;
+                    map.getContainer().style.cursor = '';
+                    instructionText.textContent = originalInstructionText;
+                }
+            }
+        }
+
+        function createDepotMarker(latlng) {
+            const depotMarker = L.marker(latlng, { icon: depotIcon, draggable: true }).addTo(map)
+                .bindPopup("<b>Depot</b>").openPopup();
+            
+            depotMarker.on('click', () => {
+                if (activeTool === 'remove') {
+                    map.removeLayer(depotMarker);
+                    depotMarkers = depotMarkers.filter(d => d !== depotMarker);
+                }
+            });
+            depotMarkers.push(depotMarker);
+        }
+
+        function createBinMarker(latlng, fillLevelPercent) {
+            // Assign a fill level if not provided (simulate sensor reading 0-100%)
+            const fill = typeof fillLevelPercent === 'number' ? Math.max(0, Math.min(100, Math.round(fillLevelPercent))) : Math.floor(Math.random() * 101);
+
+            const bin = L.marker(latlng, { icon: binIcon, draggable: true }).addTo(map);
+            bin.fillLevel = fill;
+
+            // Popup shows bin id and fill level
+            bin.bindPopup(() => `<b>Bin #${binMarkers.indexOf(bin) + 1}</b><br>Fill: <b>${bin.fillLevel}%</b>${bin.fillLevel < 20 ? ' <span style="color:#16a34a;">(Below 20% - skipped)</span>' : ''}`);
+
+            // Permanent label with percentage above the bin
+            bin.bindTooltip(`${bin.fillLevel}%`, {
+                permanent: true,
+                direction: 'top',
+                offset: [0, -28],
+                className: 'bin-label'
+            }).openTooltip();
+
+            bin.on('click', () => {
+                if (activeTool === 'remove') {
+                    map.removeLayer(bin);
+                    binMarkers = binMarkers.filter(b => b !== bin);
+                }
+            });
+            binMarkers.push(bin);
+        }
+
+         map.on('mousemove', function(e) {
+            if (isDrawingTraffic && tempTrafficRect) {
+                tempTrafficRect.setBounds(L.latLngBounds(trafficStartPoint, e.latlng));
+            }
+        });
+        
+        function resetMap() {
+            depotMarkers.forEach(marker => map.removeLayer(marker));
+            binMarkers.forEach(marker => map.removeLayer(marker));
+            trafficZones.forEach(zone => map.removeLayer(zone));
+            radiusCircles.forEach(circle => map.removeLayer(circle));
+
+            if (routingControl) {
+                map.removeControl(routingControl);
+                routingControl = null;
+            }
+             if (routeArrowDecorator) {
+                map.removeLayer(routeArrowDecorator);
+                routeArrowDecorator = null;
+            }
+            
+            depotMarkers = [];
+            binMarkers = [];
+            trafficZones = [];
+            radiusCircles = [];
+            resultsPanel.classList.add('hidden');
+            instructionText.textContent = originalInstructionText;
+        }
+
+        function showMessage(message, type = 'info') {
+             modalMessage.textContent = message;
+             let iconHtml = (type === 'error')
+                ? `<svg class="w-16 h-16 text-red-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>`
+                : `<svg class="w-16 h-16 text-blue-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>`;
+             modalIcon.innerHTML = iconHtml;
+             modal.classList.remove('hidden');
+        }
+        
+         // --- Depot Modal Logic ---
+        function closeDepotModal() {
+            depotModal.classList.add('hidden');
+            tempDepotLatLng = null;
+        }
+
+        generateBinsBtn.addEventListener('click', () => {
+            const radiusKm = parseInt(radiusSlider.value);
+            const binCount = parseInt(binCountInput.value);
+
+            if (tempDepotLatLng && !isNaN(radiusKm) && !isNaN(binCount)) {
+                createDepotMarker(tempDepotLatLng);
+                
+                const circle = L.circle(tempDepotLatLng, {
+                    radius: radiusKm * 1000,
+                    color: '#3b82f6',
+                    fillColor: '#60a5fa',
+                    fillOpacity: 0.1,
+                    weight: 1
+                }).addTo(map);
+                radiusCircles.push(circle);
+
+                // Generate random bins within the circle
+                for (let i = 0; i < binCount; i++) {
+                    const y0 = tempDepotLatLng.lat;
+                    const x0 = tempDepotLatLng.lng;
+                    const rd = (radiusKm * 1000) / 111300; // about 111300 meters in one degree
+                    const u = Math.random();
+                    const v = Math.random();
+                    const w = rd * Math.sqrt(u);
+                    const t = 2 * Math.PI * v;
+                    const x = w * Math.cos(t);
+                    const y = w * Math.sin(t);
+                    createBinMarker(L.latLng(y + y0, x + x0));
+                }
+            }
+            closeDepotModal();
+        });
+
+        placeDepotOnlyBtn.addEventListener('click', () => {
+            if (tempDepotLatLng) {
+                createDepotMarker(tempDepotLatLng);
+            }
+            closeDepotModal();
+        });
+
+        cancelDepotBtn.addEventListener('click', closeDepotModal);
+
+
+        // --- Routing Logic ---
+        async function calculateAndDisplayRoute(mode) {
+            if (depotMarkers.length !== 1) {
+                showMessage("Please ensure there is exactly one depot on the map to calculate a route.", "error");
+                return;
+            }
+            if (binMarkers.length < 1) { showMessage("Please place at least one bin.", "error"); return; }
+            
+            const depotMarker = depotMarkers[0];
+
+            findRouteBtn.disabled = true;
+            runCompareBtn.disabled = true;
+            findRouteBtn.textContent = 'Calculating...';
+            runCompareBtn.textContent = 'Calculating...';
+            
+            const startTime = performance.now();
+            const selectedAlgorithm = document.querySelector('input[name="algorithm"]:checked').value;
+
+            // Filter out bins below 20% fill
+            const eligibleBins = binMarkers.filter(b => (typeof b.fillLevel === 'number' ? b.fillLevel : 0) >= 20);
+
+            if (eligibleBins.length === 0) {
+                showMessage("All bins are below 20% fill. No collection needed.", "info");
+                findRouteBtn.disabled = false;
+                runCompareBtn.disabled = false;
+                findRouteBtn.textContent = 'Find Route';
+                runCompareBtn.textContent = 'Run & Compare A* vs UCS';
+                return;
+            }
+
+            // Use the fast, local findNearest to determine the order (eligible bins only)
+            let orderedWaypoints = [depotMarker.getLatLng()];
+            let unvisited = [...eligibleBins];
+            let currentPoint = depotMarker;
+            
+            while (unvisited.length > 0) {
+                let nearest = findNearest(currentPoint, unvisited);
+                orderedWaypoints.push(nearest.getLatLng());
+                currentPoint = nearest;
+                unvisited = unvisited.filter(b => b !== nearest);
+            }
+
+            orderedWaypoints.push(depotMarker.getLatLng());
+
+            if (routingControl) {
+                map.removeControl(routingControl);
+                routingControl = null;
+            }
+            if (routeArrowDecorator) {
+                map.removeLayer(routeArrowDecorator);
+                routeArrowDecorator = null;
+            }
+
+            // Make a single API call for the full on-road route
+            routingControl = L.Routing.control({
+                waypoints: orderedWaypoints,
+                routeWhileDragging: false, addWaypoints: false, draggableWaypoints: false,
+                createMarker: () => null,
+                lineOptions: { styles: [{ color: '#3b82f6', opacity: 0.8, weight: 5 }] }
+            }).addTo(map);
+
+            routingControl.on('routesfound', function(e) {
+                const endTime = performance.now();
+                const calculationTime = ((endTime - startTime) / 1000).toFixed(2);
+
+                const route = e.routes[0];
+                const summary = route.summary;
+                const distInKm = (summary.totalDistance / 1000).toFixed(2);
+                
+                let penalty = 0;
+                trafficZones.forEach(zone => {
+                    for(const point of route.coordinates) {
+                        if(zone.getBounds().contains(point)) {
+                            penalty += 300; // 5 minute penalty
+                            break;
+                        }
+                    }
+                });
+
+                const baseTimeInSeconds = summary.totalTime;
+                const adjustedTimeInSeconds = baseTimeInSeconds + penalty;
+
+                const formatTime = (seconds) => {
+                    const h = Math.floor(seconds / 3600);
+                    const m = Math.floor((seconds % 3600) / 60);
+                    return `${h > 0 ? h + 'h ' : ''}${m}m`;
+                }
+                
+                routeArrowDecorator = L.polylineDecorator(route.coordinates, {
+                    patterns: [{
+                        offset: 25, repeat: 100,
+                        symbol: L.Symbol.arrowHead({ pixelSize: 12, pathOptions: { fillOpacity: 1, weight: 0, color: '#FFFFFF' }})
+                    }]
+                }).addTo(map);
+                
+                resultsPanel.classList.remove('hidden');
+                if(mode === 'single') {
+                    singleResultView.style.display = 'block';
+                    comparisonResultView.style.display = 'none';
+                    resultAlgorithm.textContent = selectedAlgorithm.toUpperCase();
+                    totalDistance.textContent = `${distInKm} km`;
+                    baseTime.textContent = formatTime(baseTimeInSeconds);
+                    trafficPenalty.textContent = `${formatTime(penalty)} (${penalty/60} mins)`;
+                    adjustedTime.textContent = formatTime(adjustedTimeInSeconds);
+                    timeTaken.textContent = `${calculationTime} s`;
+                } else { // compare
+                    singleResultView.style.display = 'none';
+                    comparisonResultView.style.display = 'block';
+                    compareDistAstar.textContent = `${distInKm} km`;
+                    compareTimeAstar.textContent = formatTime(adjustedTimeInSeconds);
+                    compareDistUcs.textContent = `${distInKm} km`;
+                    compareTimeUcs.textContent = formatTime(adjustedTimeInSeconds);
+                }
+
+                findRouteBtn.disabled = false;
+                runCompareBtn.disabled = false;
+                findRouteBtn.textContent = 'Find Route';
+                runCompareBtn.textContent = 'Run & Compare A* vs UCS';
+            });
+             routingControl.on('routingerror', function(e) {
+                showMessage("Could not find a route. The locations may be unreachable.", "error");
+                 findRouteBtn.disabled = false;
+                 runCompareBtn.disabled = false;
+                 findRouteBtn.textContent = 'Find Route';
+                 runCompareBtn.textContent = 'Run & Compare A* vs UCS';
+            });
+        }
+
+        // Uses fast, local distance calculation - no API calls
+        function findNearest(fromMarker, toMarkers) {
+            let nearest = null;
+            let minDist = Infinity;
+            const fromLatLng = fromMarker.getLatLng();
+
+            toMarkers.forEach(toMarker => {
+                const toLatLng = toMarker.getLatLng();
+                const dist = fromLatLng.distanceTo(toLatLng);
+                if (dist < minDist) {
+                    minDist = dist;
+                    nearest = toMarker;
+                }
+            });
+            return nearest;
+        }
+
+        // --- Initial Setup ---
+        map.on('click', onMapClick);
+        toolSelector.addEventListener('click', handleToolSelection);
+        findRouteBtn.addEventListener('click', () => calculateAndDisplayRoute('single'));
+        runCompareBtn.addEventListener('click', () => calculateAndDisplayRoute('compare'));
+        resetBtn.addEventListener('click', resetMap);
+        closeModalBtn.addEventListener('click', () => modal.classList.add('hidden'));
+    </script>
+</body>
+</html>
+
